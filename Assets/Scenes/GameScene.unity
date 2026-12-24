@@ -37267,7 +37267,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 947667042}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
+  m_LocalRotation: {x: 0.00000045076013, y: 0.9999985, z: -0.0017308769, w: 0.00026217476}
   m_LocalPosition: {x: 0, y: 0.01753, z: -0.05377}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -37611,19 +37611,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5369759178389706532, guid: ef07c431a2a6bc745962cd3367355810, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.99999934
+      value: 0.99999744
       objectReference: {fileID: 0}
     - target: {fileID: 5369759178389706532, guid: ef07c431a2a6bc745962cd3367355810, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0.0012128374
+      value: 0.0022570668
       objectReference: {fileID: 0}
     - target: {fileID: 5369759178389706532, guid: ef07c431a2a6bc745962cd3367355810, type: 3}
       propertyPath: m_LocalRotation.y
-      value: -0.00000004371136
+      value: -0.00026058307
       objectReference: {fileID: 0}
     - target: {fileID: 5369759178389706532, guid: ef07c431a2a6bc745962cd3367355810, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 5.3014808e-11
+      value: 0.00000058869455
       objectReference: {fileID: 0}
     - target: {fileID: 6140514075153304473, guid: ef07c431a2a6bc745962cd3367355810, type: 3}
       propertyPath: m_Layer
@@ -120129,6 +120129,8 @@ MonoBehaviour:
   slideGrab: {fileID: 2049096870}
   slideCollider: {fileID: 2131453085}
   minHandHeight: -0.005
+  maxTurnSpeed: 120
+  turnHoldSeconds: 0.3
 --- !u!1001 &7427766632388393256
 PrefabInstance:
   m_ObjectHideFlags: 0
