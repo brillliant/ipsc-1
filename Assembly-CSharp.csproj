@@ -156,6 +156,7 @@
     <None Include="Assets\TextMesh Pro\Shaders\TMPro_Surface.cginc" />
     <None Include="Assets\MyShaders\LitShader\LitDepthNormalsPass.hlsl" />
     <None Include="Assets\MyShaders\MyEnvironmentDepth\OcclusionLit.shader" />
+    <None Include="Assets\MyShaders\RedDotShader\RedDotGlass.shader" />
     <None Include="Assets\MyShaders\LitShader\DepthNormalsPass.hlsl" />
     <None Include="Assets\TextMesh Pro\Resources\LineBreaking Following Characters.txt" />
     <None Include="Assets\Resources\PresetStages\Classifiers\Calm Before the Storm.json" />
