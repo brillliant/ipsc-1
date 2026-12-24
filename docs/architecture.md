@@ -21,6 +21,7 @@
 | `BreakGrabByDistance` | отпускает затвор, когда рука отошла |
 | `InsertPositionValidationScript` | проверка угла при вставке магазина |
 | `HandednessService` | держит пистолет на позе контроллера, не даёт прыгать на руку; детектор дрейфа |
+| `TrackingLossLabel` | на `codeObject`; метка `CenterEyeAnchor/canvas/tracking_loss`: красная, пока у контроллера пистолета нет `GetControllerPositionTracked`; после возврата 1 с зелёная с длительностью потери. Лог `[Tracking]` |
 | `PistolGripService` | `switchGrip(GripStyle)`: поза пистолета под прежний хват или reverse grip 2.0 (версия корпуса V5/V6 — в инспекторе; `GripPose`, `ReverseGripShell`) |
 | `GripRayService` | `switchRay(GripStyle)`: правый луч родной или вдоль ствола (reverse grip) |
 | `menu/GripSwitchController` | переключатель Grip в главном меню, подсветка подписей |
