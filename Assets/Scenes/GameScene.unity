@@ -34824,7 +34824,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &887286862
 Transform:
   m_ObjectHideFlags: 0
@@ -38607,6 +38607,7 @@ GameObject:
   - component: {fileID: 1043981342}
   - component: {fileID: 1043981343}
   - component: {fileID: 1043981344}
+  - component: {fileID: 1043981345}
   m_Layer: 0
   m_Name: codeObject
   m_TagString: Untagged
@@ -38849,10 +38850,38 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrackingLossLabel
   label: {fileID: 363800872}
-  handedness: {fileID: 1043981341}
-  backSeconds: 1
+  signals: {fileID: 1043981345}
+  eventSeconds: 1
+  historySeconds: 10
+  historySize: 4
   lostColor: {r: 1, g: 0, b: 0, a: 1}
+  driftColor: {r: 1, g: 0.5, b: 0, a: 1}
+  frozenColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  jumpColor: {r: 1, g: 0, b: 1, a: 1}
   backColor: {r: 0, g: 1, b: 0, a: 1}
+--- !u!114 &1043981345
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1043981333}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 50aa9b8363a102949b7ff15f73db2358, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrackingSignals
+  handedness: {fileID: 1043981341}
+  driftDistance: 0.015
+  handFastSeconds: 0.1
+  handSlowSeconds: 5
+  freezeSeconds: 0.15
+  freezeDistance: 0.0001
+  freezeMinAngle: 0.3
+  jumpDistance: 0.005
+  jumpSpeedShare: 0.5
+  writeFrames: 1
+  keepFiles: 5
 --- !u!1 &1044226322
 GameObject:
   m_ObjectHideFlags: 0
