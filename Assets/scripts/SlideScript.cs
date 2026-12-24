@@ -27,6 +27,13 @@ public class SlideScript : MonoBehaviour {
     private float holdSlideTimer = 0f;
     private const float delayToShowEmptyChamber = 2f;
 
+    // стик макета может не доходить до -1: затвор встаёт в крайнее заднее уже при таком отклонении стика вниз
+    [SerializeField, Range(0.3f, 1f)] private float stickFullTravel = 0.6f;
+    // после возврата затвора вперёд новое передёргивание не засчитывается это время — гасим дребезг стика в конце хода
+    [SerializeField] private float rackCooldown = 0.25f;
+    private float lastReturnTime = -10f;
+    private float stickPeak;   // максимум стика за одно передёргивание, для подбора stickFullTravel по логам
+
     private void Awake() {
         sliderAnimator = GetComponent<Animator>();
         sliderAnimator.enabled = false;
@@ -53,12 +60,26 @@ public class SlideScript : MonoBehaviour {
         sliderAnimator.SetTrigger("SliderShotMove"); // запускает sliderShotMove
     }
 
+    /**
+     * ивент анимации выстрела: затвор вернулся вперёд
+     */
     public void onRunSliderReturned() {
         sliderAnimator.enabled = false;
+        completeMissedBackMove();
         sliderReturnedActions();
         sliderAnimationRunning = false;
     }
     
+    /**
+     * если Animator не прислал ивент отхода затвора, выполняет его действия перед возвратом:
+     * иначе стреляная гильза остаётся в патроннике и пистолет не стреляет до передёргивания
+     */
+    private void completeMissedBackMove() {
+        if (!sliderAnimationRunning || hasTriggeredPullEvent) return;
+        Debug.LogWarning("[Slide] пропущен ивент отхода затвора, выброс гильзы выполнен при возврате");
+        sliderMovedBackActions(false);
+    }
+
     /**
      * оттянул назад
      */
@@ -78,8 +99,7 @@ public class SlideScript : MonoBehaviour {
     private void moveSlideBySticker() {
         if (sliderAnimationRunning) return;
         
-        Vector2 stick = OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick, OVRInput.Controller.RTouch);
-        float down = Mathf.Max(0f, -stick.y);
+        float down = stickDown();
         
         if (down > 0.05f) {
             boxCollider.enabled = false;
@@ -110,16 +130,23 @@ public class SlideScript : MonoBehaviour {
     private float backZ;
 
     private void slideBackMove() {
-        // получаем ось стика
-        Vector2 stick = OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick, OVRInput.Controller.RTouch);
-        float down = Mathf.Max(0f, -stick.y); // вниз = минус → делаем положительное значение
-
-        float z = Mathf.Lerp(startZ, backZ, down);
+        float z = Mathf.Lerp(startZ, backZ, stickDown());
         transform.localPosition = new Vector3(transform.localPosition.x, transform.localPosition.y, z);
+    }
+
+    /**
+     * отклонение стика вниз, 0..1, где 1 = stickFullTravel и дальше
+     */
+    private float stickDown() {
+        Vector2 stick = OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick, OVRInput.Controller.RTouch);
+        float raw = Mathf.Max(0f, -stick.y); // вниз = минус → делаем положительное значение
+        if (raw > stickPeak) stickPeak = raw;
+        return Mathf.Clamp01(raw / stickFullTravel);
     }
 
     private bool hasTriggeredPullEvent = false;  // флаг, что затвор дёрнули назад
     private float slidePullThreshold = 0.0088f;  // насколько нужно оттянуть, чтобы считать, что затвор дёрнули
+    private const float inBatteryThreshold = 0.002f;  // ближе этого к переднему положению затвор считается закрытым
     private float slidePullShowСhamberThreshold = 0.006f;  // насколько нужно оттянуть, чтобы считать, что затвор дёрнули
 
     private void LateUpdate() {
@@ -152,6 +179,7 @@ public class SlideScript : MonoBehaviour {
     private void sliderMovedBackActions(bool manual) {
         // если затвор оттянули назад — запоминаем это
         if (!hasTriggeredPullEvent) {
+            if (manual && Time.time - lastReturnTime < rackCooldown) return;   // дребезг сразу после возврата — не новое передёргивание
             hasTriggeredPullEvent = true;
             
             if (!sliderBackSound.isPlaying) {
@@ -163,6 +191,7 @@ public class SlideScript : MonoBehaviour {
             }
 
             pistolScript.hammerDown = false;
+            pistolScript.cockStriker();   // затвор взвёл ударник — курок снова «живой»
         } else if (slideLockedFlag) {
             // снятие с задержки при дотяжке назад
             if (slideLockedFlag && !pistolScript.shouldSliderLock()) {
@@ -187,6 +216,11 @@ public class SlideScript : MonoBehaviour {
         // если затвор вернулся почти полностью вперёд — считаем передёргивание завершённым
         if (hasTriggeredPullEvent) {
             hasTriggeredPullEvent = false;
+            lastReturnTime = Time.time;
+            if (stickPeak > 0.05f) {
+                Debug.Log($"[Slide] максимум стика вниз за передёргивание {stickPeak:F2}, полный ход затвора с {stickFullTravel:F2}");
+            }
+            stickPeak = 0f;
             
             if (!sliderReleaseSound.isPlaying) {
                 sliderReleaseSound.PlayOneShot(sliderReleaseSound.clip);
@@ -206,7 +240,7 @@ public class SlideScript : MonoBehaviour {
                 sliderMovedBackActions(true);
             }
 
-            if (dz < 0.001f) {
+            if (dz < inBatteryThreshold) {
                 sliderReturnedActions();
             }
         }
@@ -256,6 +290,14 @@ public class SlideScript : MonoBehaviour {
         configurableJoint.linearLimit = linearLimit; // ±half => окно [rear, rear+travel]
     }
     
+    /**
+     * затвор в крайнем переднем положении, не движется и уже завершил досылание — только тогда курок может сработать
+     */
+    public bool isInBattery() {
+        if (sliderAnimationRunning || slideLockedFlag || hasTriggeredPullEvent) return false;
+        return transform.localPosition.z - localPosition0.z < inBatteryThreshold;
+    }
+
     private void tryMoveRoundToChamber() {
         pistolScript.moveRoundFromMagazineToChamber();//пытаемся досылать патрон, если он есть
     }
