@@ -6229,7 +6229,7 @@ MonoBehaviour:
   bulletPoint: {fileID: 947667043}
   codeObject: {fileID: 1043981333}
   triggerBreakPoint: 0.84
-  triggerResetPoint: 0
+  triggerResetPoint: 0.15
   hammerDown: 0
   returnDuration: 0.15
   recoilUp: 10

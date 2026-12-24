@@ -32,7 +32,7 @@ public class SlideScript : MonoBehaviour {
     // после возврата затвора вперёд новое передёргивание не засчитывается это время — гасим дребезг стика в конце хода
     [SerializeField] private float rackCooldown = 0.25f;
     private float lastReturnTime = -10f;
-    private const float inBatteryThreshold = 0.002f;  // ближе этого к переднему положению затвор считается закрытым
+    private const float returnedThreshold = 0.002f;   // ближе этого к переднему положению затвор считается вернувшимся
     private float stickPeak;   // максимум стика за одно передёргивание, для подбора stickFullTravel по логам
 
     private void Awake() {
@@ -267,7 +267,7 @@ public class SlideScript : MonoBehaviour {
                 sliderMovedBackActions(true);
             }
 
-            if (dz < inBatteryThreshold) {
+            if (dz < returnedThreshold) {
                 sliderReturnedActions();
             }
         }
@@ -319,11 +319,19 @@ public class SlideScript : MonoBehaviour {
     }
     
     /**
-     * затвор в крайнем переднем положении, не движется и уже завершил досылание — только тогда курок может сработать
+     * цикл затвора завершён: не движется после выстрела, не на задержке, после передёргивания вернулся и дослал патрон.
+     * Небольшой сдвиг без передёргивания (палец лежит на стике) выстрелу не мешает
      */
     public bool isInBattery() {
-        if (sliderAnimationRunning || slideLockedFlag || hasTriggeredPullEvent) return false;
-        return transform.localPosition.z - localPosition0.z < inBatteryThreshold;
+        return !sliderAnimationRunning && !slideLockedFlag && !hasTriggeredPullEvent;
+    }
+
+    /**
+     * положение затвора для лога курка
+     */
+    public string describePosition() {
+        float shiftMm = (transform.localPosition.z - localPosition0.z) * 1000f;
+        return $"затвор сдвинут на {shiftMm:F1} из {maxOffset * 1000f:F0}, стик вниз {rawStickDown():F2}";
     }
 
     private void tryMoveRoundToChamber() {
