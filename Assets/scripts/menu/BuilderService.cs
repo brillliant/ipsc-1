@@ -76,7 +76,8 @@ public class BuilderService : MonoBehaviour {
     
     public GameObject loadStageButtonPrefub;
 
-    [SerializeField] private RayInteractor rayInteractor;
+    [SerializeField] private RayInteractor rightRayInteractor;
+    [SerializeField] private RayInteractor leftRayInteractor;
 
     [SerializeField] private Material shootingZoneMaterial;
     [SerializeField] private GameObject zoneHintMessage;   // тот же текстовый объект, что reset_floor_message
@@ -123,6 +124,9 @@ public class BuilderService : MonoBehaviour {
     private GameObject currentPreview;
     private List<ObjectData> objectDataList = new List<ObjectData>();
     private bool triggerPressed;
+    private OVRInput.Controller rayController = OVRInput.Controller.RTouch;   // чей луч ставит объекты и стейдж: рука, нажавшая курок последней
+    private bool rayTriggerDown;                                              // курок этой руки нажат в этом кадре
+    private Transform cameraRig;                                              // руки и пистолет: их коллайдеры лучу не мешают
     private GameObject hoveredObject;
     private Dictionary<string, GameObject> prefabMap;
     public GameObject saveStageDialog;
@@ -130,6 +134,7 @@ public class BuilderService : MonoBehaviour {
     [SerializeField] private TMP_InputField nameField;
 
     void Start() {
+        cameraRig = Camera.main.transform.root;
         competitionModeService = GetComponent<CompetitionModeService>();
         floorScript = GetComponent<FloorScript>();
         menuController = GetComponent<MenuController>();
@@ -169,9 +174,11 @@ public class BuilderService : MonoBehaviour {
         // вышли из лупы любым путём (другой режим, закрытие меню, старт стейджа) — копия и подсветка исчезают
         if (competitionModeService.stateEnum != StateEnum.Inspect) clearInspect();
         if (hintState != StateEnum.Idle && hintState != competitionModeService.stateEnum) hideModeHint();   // режим сменился
-        clampRayToFirstHit();
+        clampRayToFirstHit(rightRayInteractor);
+        clampRayToFirstHit(leftRayInteractor);
 
         if (competitionModeService.isShootMode()) return;
+        updateRayController();
 
         // идёт калибровка пола: курок подтверждает уровень пола, а не ставит объект.
         // Превью прячем, а triggerPressed взводим, чтобы то же нажатие после подтверждения не поставило объект
@@ -226,6 +233,20 @@ public class BuilderService : MonoBehaviour {
         }
     }
 
+    /// <summary>Луч руки, которой сейчас ставят объекты.</summary>
+    private RayInteractor rayInteractor => rayController == OVRInput.Controller.LTouch ? leftRayInteractor : rightRayInteractor;
+
+    /// <summary>
+    /// Курок другой руки переводит расстановку на её луч. Само это нажатие ничего не ставит, ставит следующее.
+    /// </summary>
+    private void updateRayController() {
+        var otherController = rayController == OVRInput.Controller.RTouch ? OVRInput.Controller.LTouch : OVRInput.Controller.RTouch;
+        rayTriggerDown = OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, rayController);
+        if (!OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, otherController)) return;
+        rayController = otherController;
+        rayTriggerDown = false;
+    }
+
     /// <summary>Длина луча контроллера по умолчанию, м (совпадает с настройкой RayInteractor в сцене).</summary>
     private const float DefaultRayLength = 5f;
 
@@ -235,14 +256,14 @@ public class BuilderService : MonoBehaviour {
     /// Меню и его ручка — интерактивные объекты Meta, на них луч останавливает сам RayInteractor.
     /// Остальные коллайдеры сцены (пол, комната, риг, невидимые боксы) на длину луча не влияют. Вызывать каждый кадр.
     /// </summary>
-    private void clampRayToFirstHit() {
-        if (rayInteractor == null || !rayInteractor.isActiveAndEnabled) return;
-        if (rayVisual == null) rayVisual = rayInteractor.GetComponentInChildren<RayInteractorRayVisual>(true);
+    private void clampRayToFirstHit(RayInteractor interactor) {
+        if (interactor == null || !interactor.isActiveAndEnabled) return;
+        if (rayVisual == null) rayVisual = rightRayInteractor.GetComponentInChildren<RayInteractorRayVisual>(true);
         float margin = (rayVisual != null ? rayVisual.RayVisualEndOffset : 0f) + 0.005f;   // визуал короче луча на этот отступ
         float len = DefaultRayLength;
-        foreach (RaycastHit h in Physics.RaycastAll(rayInteractor.Ray, DefaultRayLength))
+        foreach (RaycastHit h in Physics.RaycastAll(interactor.Ray, DefaultRayLength))
             if (stopsRay(h.collider.transform)) len = Mathf.Min(len, h.distance + margin);
-        rayInteractor.MaxRayLength = len;
+        interactor.MaxRayLength = len;
     }
 
     /// <summary>Объекты, на которых луч должен заканчиваться: объекты стейджа и копия Inspect.</summary>
@@ -274,8 +295,7 @@ public class BuilderService : MonoBehaviour {
 
         Ray ray = rayInteractor.Ray;
 
-        if (Physics.Raycast(ray, out RaycastHit hit) && !hit.collider.gameObject.name.Equals("emptyObjectForCollider")
-                                                     && !hit.collider.gameObject.name.Equals("Glock17")) {
+        if (tryRaycastIgnoringRig(ray, false, out RaycastHit hit)) {
             placeToSurface(currentPreview, hit);
 
             if (competitionModeService.stateEnum == StateEnum.Wall || competitionModeService.stateEnum == StateEnum.Wall4) {
@@ -287,12 +307,12 @@ public class BuilderService : MonoBehaviour {
                     cameraPosition.x, currentPreview.transform.position.y, cameraPosition.z));
             }
 
-            if (OVRInput.Get(OVRInput.RawAxis1D.RIndexTrigger) == 0 || Keyboard.current.spaceKey.wasPressedThisFrame)
+            if (OVRInput.Get(OVRInput.Axis1D.PrimaryIndexTrigger, rayController) == 0 || Keyboard.current.spaceKey.wasPressedThisFrame)
                 triggerPressed = false;
 
             bool overUI = rayInteractor.State != InteractorState.Normal;
             if (!triggerPressed && !overUI &&
-                (Keyboard.current.spaceKey.wasPressedThisFrame || OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, OVRInput.Controller.RTouch)))
+                (Keyboard.current.spaceKey.wasPressedThisFrame || rayTriggerDown))
                 placeATarget(currentPreview, prefab);
         }
 
@@ -354,7 +374,7 @@ public class BuilderService : MonoBehaviour {
     }
 
     private void tryRemoveHovered() {
-        if (!OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, OVRInput.Controller.RTouch)) return;
+        if (!rayTriggerDown) return;
 
         if (hoveredObject != null) {
             установленныеМишени.Remove(hoveredObject);
@@ -412,8 +432,7 @@ public class BuilderService : MonoBehaviour {
 
         // копия меняется только по курку — случайное сползание луча на соседнюю мишень ничего не переключает;
         // курок по самой копии убирает её, режим при этом остаётся
-        bool triggerDown = Keyboard.current.spaceKey.wasPressedThisFrame ||
-                           OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, OVRInput.Controller.RTouch);
+        bool triggerDown = Keyboard.current.spaceKey.wasPressedThisFrame || rayTriggerDown;
         if (!overUI && triggerDown) {
             if (overClone) clearInspectClone();
             else if (inspectHovered != null) showInspectClone(inspectHovered);
@@ -494,7 +513,7 @@ public class BuilderService : MonoBehaviour {
     // вход в лупу: луч синий сразу, по центру подсказка (то же поле hintText, что и команды стейджа)
     private void enterInspect() {
         inspectActive = true;
-        if (rayVisual == null) rayVisual = rayInteractor.GetComponentInChildren<RayInteractorRayVisual>(true);
+        if (rayVisual == null) rayVisual = rightRayInteractor.GetComponentInChildren<RayInteractorRayVisual>(true);
         if (rayVisual != null) {
             rayNormalColor = rayVisual.HoverColor;
             rayVisual.HoverColor = InspectRayColor;
@@ -1085,7 +1104,7 @@ public class BuilderService : MonoBehaviour {
         if (rayInteractor.State != InteractorState.Normal) return;
 
         Ray ray = rayInteractor.Ray;
-        if (!tryRaycastIgnoringStage(ray, out RaycastHit hit)) return;
+        if (!tryRaycastIgnoringRig(ray, true, out RaycastHit hit)) return;
 
         // двигаем так, чтобы геометрический центр стейджа оказался в hit.point
         Vector3 center = GetStageCenter();
@@ -1098,22 +1117,26 @@ public class BuilderService : MonoBehaviour {
         if (ThumbstickStep(OVRInput.Button.PrimaryThumbstickRight))
             stageRoot.RotateAround(hit.point, Vector3.up, 5f);
 
-        // подтвердить и выйти из режима: курок или grip, как в меню
-        if (OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, OVRInput.Controller.RTouch) ||
-            OVRInput.GetDown(OVRInput.Button.PrimaryHandTrigger, OVRInput.Controller.RTouch)) {
-            competitionModeService.stateEnum = StateEnum.Idle;
-        }
+        // подтвердить и выйти из режима: курок или grip, как в меню; левый grip приходит из Main
+        if (rayTriggerDown || OVRInput.GetDown(OVRInput.Button.PrimaryHandTrigger, OVRInput.Controller.RTouch))
+            confirmMoveStage();
     }
 
-    private bool tryRaycastIgnoringStage(Ray ray, out RaycastHit nearest) {
+    /// <summary>Оставляет стейдж там, где он стоит. Пока луч на меню, не срабатывает.</summary>
+    public void confirmMoveStage() {
+        if (rayInteractor.State != InteractorState.Normal) return;
+        competitionModeService.stateEnum = StateEnum.Idle;
+    }
+
+    /// <summary>Ближайшее попадание луча мимо рук и пистолета, а если нужно, и мимо самого стейджа.</summary>
+    private bool tryRaycastIgnoringRig(Ray ray, bool ignoreStage, out RaycastHit nearest) {
         nearest = default;
         RaycastHit[] hits = Physics.RaycastAll(ray);
         float bestDist = float.PositiveInfinity;
         bool found = false;
         foreach (var h in hits) {
-            string n = h.collider.gameObject.name;
-            if (n.Equals("emptyObjectForCollider") || n.Equals("Glock17")) continue;
-            if (h.collider.transform.IsChildOf(stageRoot)) continue;
+            if (h.collider.transform.IsChildOf(cameraRig)) continue;
+            if (ignoreStage && h.collider.transform.IsChildOf(stageRoot)) continue;
             if (h.distance < bestDist) {
                 bestDist = h.distance;
                 nearest = h;
@@ -1178,10 +1201,10 @@ public class BuilderService : MonoBehaviour {
             zonePreviewLine.enabled = false;
         }
 
-        if (OVRInput.Get(OVRInput.RawAxis1D.RIndexTrigger) == 0) zoneTriggerPressed = false;
+        if (OVRInput.Get(OVRInput.Axis1D.PrimaryIndexTrigger, rayController) == 0) zoneTriggerPressed = false;
 
         if (!zoneTriggerPressed &&
-            (Keyboard.current.spaceKey.wasPressedThisFrame || OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, OVRInput.Controller.RTouch))) {
+            (Keyboard.current.spaceKey.wasPressedThisFrame || rayTriggerDown)) {
             zoneTriggerPressed = true;
             addZonePoint(candidate);
 

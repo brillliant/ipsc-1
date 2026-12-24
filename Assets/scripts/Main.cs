@@ -59,7 +59,12 @@ public class Main : MonoBehaviour {
         if (OVRInput.GetDown(OVRInput.Button.PrimaryThumbstickDown, OVRInput.Controller.LTouch) ||
             Keyboard.current.mKey.wasPressedThisFrame) showHideDebugMesh();
 
-        if (Keyboard.current.oKey.wasPressedThisFrame || OVRInput.GetDown(OVRInput.Button.PrimaryHandTrigger, OVRInput.Controller.LTouch)) competitionModeService.startStopRange();
+        if (Keyboard.current.oKey.wasPressedThisFrame) competitionModeService.startStopRange();
+        // левый grip — старт/стоп прогона, а пока стейдж на луче — подтверждение его места
+        if (OVRInput.GetDown(OVRInput.Button.PrimaryHandTrigger, OVRInput.Controller.LTouch)) {
+            if (competitionModeService.stateEnum == StateEnum.MoveStage) builderService.confirmMoveStage();
+            else competitionModeService.startStopRange();
+        }
         // стик вверх — сброс прогона; работает и после финиша, пока на экране висит «Your time»
         if (OVRInput.GetDown(OVRInput.Button.PrimaryThumbstickUp, OVRInput.Controller.LTouch)
             && (competitionModeService.isShootMode() || competitionModeService.readyText.gameObject.activeSelf))
