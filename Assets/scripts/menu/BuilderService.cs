@@ -1098,8 +1098,9 @@ public class BuilderService : MonoBehaviour {
         if (ThumbstickStep(OVRInput.Button.PrimaryThumbstickRight))
             stageRoot.RotateAround(hit.point, Vector3.up, 5f);
 
-        // подтвердить и выйти из режима
-        if (OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, OVRInput.Controller.RTouch)) {
+        // подтвердить и выйти из режима: курок или grip, как в меню
+        if (OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, OVRInput.Controller.RTouch) ||
+            OVRInput.GetDown(OVRInput.Button.PrimaryHandTrigger, OVRInput.Controller.RTouch)) {
             competitionModeService.stateEnum = StateEnum.Idle;
         }
     }

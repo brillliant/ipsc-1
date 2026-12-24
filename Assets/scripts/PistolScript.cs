@@ -44,6 +44,14 @@ public class PistolScript : MonoBehaviour {
     private Quaternion originalRotation;
     private Transform magazineRootTransform;
 
+    [SerializeField, Range(0f, 1f)] private float triggerBreakPoint = 0.84f;  // срыв, доля сырого хода курка
+    [SerializeField, Range(0f, 1f)] private float triggerResetPoint = 0f;     // сброс: курок отпущен полностью
+    private const float partialReleaseTravel = 0.5f;                          // отпущен ниже этого, но не до сброса — неполный сброс
+    private const float touchedTriggerTravel = 0.05f;                         // ход, с которого курок считается тронутым
+    private float triggerPeak;                                                // максимум хода за нажатие, для подбора порогов по логам
+    private float triggerMinWhilePressed = 1f;                                // минимум хода после срыва: видно, доходит ли курок макета до 0
+    private bool strikerDead = false;                                         // ударник спущен вхолостую, нужен отвод затвора
+
     public bool hammerDown = false;
     const float tolDeg = 25f;
     
@@ -63,10 +71,7 @@ public class PistolScript : MonoBehaviour {
     void Update() {
         if (!mainScript.menuController.menu.gameObject.activeSelf) {
             shootActionIfNeeded();
-            if (OVRInput.Get(OVRInput.RawAxis1D.RIndexTrigger) == 0 || Keyboard.current.spaceKey.wasReleasedThisFrame) {
-                triggerPressed = false;
-            }
-            
+
             if (OVRInput.GetDown(OVRInput.Button.Two, OVRInput.Controller.LTouch)) mainScript.builderService.clearHoles();
             if (Keyboard.current.uKey.wasPressedThisFrame || OVRInput.GetDown(OVRInput.Button.Two, OVRInput.Controller.RTouch)) releaseMagazine();
         }
@@ -158,6 +163,24 @@ public class PistolScript : MonoBehaviour {
         }
     }
 
+    /**
+     * задаёт позу покоя пистолета относительно контроллера: к ней пистолет возвращается после отдачи
+     */
+    public void setRestPose(Vector3 localPosition, Quaternion localRotation) {
+        resetRecoil();
+        originalRotation = localRotation;
+        transform.localPosition = localPosition;
+        transform.localRotation = localRotation;
+    }
+
+    /**
+     * гасит накопленный подброс отдачи
+     */
+    private void resetRecoil() {
+        recoilPitch = recoilYaw = 0f;
+        recoilPitchVel = recoilYawVel = 0f;
+    }
+
     private void LateUpdate() {
         checkIfPistolInHolster();
         applyRecoil();
@@ -217,23 +240,100 @@ public class PistolScript : MonoBehaviour {
         }
     }
 
+    /**
+     * курок с гистерезисом: выстрел в момент срыва (ход >= triggerBreakPoint),
+     * следующий — только после отпуска до точки сброса (ход <= triggerResetPoint) и нового полного нажатия
+     */
     void shootActionIfNeeded() {
-        if (!triggerPressed && 
-            (OVRInput.Get(OVRInput.RawAxis1D.RIndexTrigger) > 0 
-             || Keyboard.current.spaceKey.wasPressedThisFrame)) {
-            
-            triggerPressed = true;
+        float trigger = readTriggerTravel();
 
-            if (roundInChamberFlag && !inShooting) {
-                inShooting = true;
-                shoot();
-            } else {
-                emptyShoot();
-            }
+        if (triggerPressed) {
+            releaseTriggerIfReset(trigger);
+            return;
+        }
+
+        logIncompletePull(trigger);
+
+        if (trigger >= triggerBreakPoint || Keyboard.current.spaceKey.wasPressedThisFrame) {
+            Debug.Log($"[Trigger] срыв на {trigger:F2}");
+            pullTrigger();
         }
     }
 
+    /**
+     * сырой ход курка без мёртвой зоны: OVRInput на Quest обнуляет первые 20% хода (AXIS_DEADZONE_THRESHOLD),
+     * из-за этого курок считался отпущенным, хотя физически был ещё чуть нажат
+     */
+    private float readTriggerTravel() {
+        return OVRPlugin.GetControllerState6((uint)OVRPlugin.Controller.RTouch).RIndexTrigger;
+    }
+
+    /**
+     * курок нажат: ждёт точку сброса; если его отпустили не до конца и снова дожали, пишет об этом в лог
+     */
+    private void releaseTriggerIfReset(float trigger) {
+        if (trigger <= triggerResetPoint && !Keyboard.current.spaceKey.isPressed) {
+            triggerPressed = false;
+            triggerMinWhilePressed = 1f;
+            Debug.Log($"[Trigger] сброс на {trigger:F2}");
+            return;
+        }
+
+        triggerMinWhilePressed = Mathf.Min(triggerMinWhilePressed, trigger);
+        if (trigger >= triggerBreakPoint && triggerMinWhilePressed < partialReleaseTravel) {
+            Debug.Log($"[Trigger] нет сброса: курок отпущен только до {triggerMinWhilePressed:F3}, сброс на {triggerResetPoint:F3}");
+            triggerMinWhilePressed = 1f;
+        }
+    }
+
+    /**
+     * пишет в лог, если курок тронули и отпустили, не дожав до срыва
+     */
+    private void logIncompletePull(float trigger) {
+        triggerPeak = Mathf.Max(triggerPeak, trigger);
+        if (trigger <= triggerResetPoint && triggerPeak > touchedTriggerTravel) {
+            Debug.Log($"[Trigger] недожат: максимум хода {triggerPeak:F2}, срыв на {triggerBreakPoint:F2}");
+            triggerPeak = 0f;
+        }
+    }
+
+    /**
+     * срыв курка: выстрел, холостой щелчок или ничего, если затвор не закрыт либо ударник уже спущен
+     */
+    private void pullTrigger() {
+        triggerPressed = true;
+        triggerPeak = 0f;
+        logTriggerBlockIfNeeded();
+
+        if (!slideScript.isInBattery()) return;   // затвор не закрыт или ещё движется — курок не срабатывает, без звука
+        if (strikerDead) return;                  // после пустого щелчка курок мёртвый до передёргивания
+
+        if (roundInChamberFlag && !inShooting) {
+            inShooting = true;
+            shoot();
+        } else {
+            emptyShoot();
+        }
+    }
+
+    /**
+     * пишет в лог, почему нажатие курка не даст выстрела
+     */
+    private void logTriggerBlockIfNeeded() {
+        bool inBattery = slideScript.isInBattery();
+        if (inBattery && !strikerDead && roundInChamberFlag && !inShooting) return;
+        Debug.Log($"[Trigger] выстрела нет: затвор закрыт={inBattery}, ударник спущен={strikerDead}, патрон в патроннике={roundInChamberFlag}, цикл выстрела не завершён={inShooting}");
+    }
+
+    /**
+     * затвор отведён — ударник снова взведён
+     */
+    public void cockStriker() {
+        strikerDead = false;
+    }
+
     private void emptyShoot() {
+        strikerDead = true;
         emptyShotSound.PlayOneShot(emptyShotSound.clip);
         if (mainScript.competitionModeService.hummerDownCommandGiven) {
             hammerDown = true;
@@ -267,6 +367,7 @@ public class PistolScript : MonoBehaviour {
     public void moveRoundFromMagazineToChamber() {
         if (magazineLockedInPistol && magazineScript.getRoundCount() > 0) {
             setRoundToChamber();
+            cockStriker();   // досланный патрон всегда готов к выстрелу
             firedRound = false;
             if (mainScript.competitionModeService.roundsCount == RoundsCount.Normal) { // декременчу патроны, если режим normal
                 magazineScript.decrementRoundCount();
