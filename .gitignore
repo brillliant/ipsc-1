@@ -33,3 +33,5 @@ Thumbs.db
 *.apk
 # локальная конфигурация MCP (пути машины)
 .mcp.json
+# номер и время сборки, пишет BuildInfoWriter
+Assets/Resources/BuildInfo.txt*
