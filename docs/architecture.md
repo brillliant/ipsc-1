@@ -6,7 +6,7 @@
 - Одна сцена `Assets/Scenes/GameScene.unity`. Меню и игра переключаются через `SetActive`, чтобы не терять скан комнаты.
 - Корневые объекты сцены: `MenuRoot`, `EnvironmentDepthManager`, `sounds`, `StageRoot`, `codeObject`, `[BuildingBlock] Passthrough`, `Telemetry`.
 - На `codeObject` висят: `Main`, `FloorScript`, `MenuController`, `CompetitionModeService`, `BuilderService`, `RoundsCountController`, `HandednessService`.
-- На `Glock17` — `PistolScript`, на его `Slide` — `SlideScript` и `BreakGrabByDistance`.
+- На `Glock17` — `PistolScript`, на его `Slide` — `SlideScript`, `BreakGrabByDistance` и `SlideGrabFilter` (кто может взять затвор рукой, см. known-issues 9).
 - `Main.Start` находит пистолет по имени (`GameObject.Find("Glock17")`), собирает сервисы и отдаёт `PistolScript` в `CompetitionModeService.init`. Имена `Glock17`, `codeObject`, `MegaFloor`, `MagazineRoot`, `pushHandPoint`, `Slide` зашиты в коде: не переименовывать.
 - Состояние игры — `CompetitionModeService.stateEnum` (`StateEnum`). Его сеттер включает подсветку пола в режимах расстановки.
 
@@ -25,6 +25,7 @@
 | `TrackingSignals` | на `codeObject`; каждый кадр измеряет позу контроллера с пистолетом и руки, даёт признаки метке и пишет `tracking_*.csv` в persistentDataPath (последние 5 запусков). Пороги в инспекторе |
 | `PistolGripService` | `switchGrip(GripStyle)`: поза пистолета под прежний хват или reverse grip 2.0 (версия корпуса V5/V6 — в инспекторе; `GripPose`, `ReverseGripShell`) |
 | `GripRayService` | `switchRay(GripStyle)`: правый луч родной или вдоль ствола (reverse grip) |
+| `menu/SwitchLabels` | подписи переключателей `RedDotSwitch` и `TrackingSwitch` в главном меню; действие — второй обработчик в On Value Changed (`RedDot.SetActive`, `TrackingLossLabel.setShown`) |
 | `menu/GripSwitchController` | переключатель Grip в главном меню, подсветка подписей |
 | `FloorScript` | плоскость пола `MegaFloor` 40×40 м по MRUK, калибровка уровня |
 | `BulletScript`, `TargetScript` | пробоина; звук с задержкой по расстоянию, падение и подъём поппера |

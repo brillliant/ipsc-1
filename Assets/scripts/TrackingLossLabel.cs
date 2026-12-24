@@ -24,6 +24,7 @@ public class TrackingLossLabel : MonoBehaviour {
 
     private readonly List<string> history = new List<string>();
     private bool wasTracked;   // пока контроллер ни разу не увидели (старт, редактор), терять нечего
+    private bool shown = true;
     private State state = State.Ok;
     private float stateTime;
     private string eventText = "";
@@ -32,6 +33,13 @@ public class TrackingLossLabel : MonoBehaviour {
 
     void Start() {
         label.gameObject.SetActive(false);
+    }
+
+    /// <summary>
+    /// переключатель Tracking в главном меню: прячет метки и историю, измерения, лог и запись в файл продолжаются
+    /// </summary>
+    public void setShown(bool value) {
+        shown = value;
     }
 
     void LateUpdate() {
@@ -87,7 +95,7 @@ public class TrackingLossLabel : MonoBehaviour {
         else if (Time.time - eventTime < eventSeconds) top = eventText;
 
         bool showHistory = history.Count > 0 && Time.time - historyTime < historySeconds;
-        bool visible = top != "" || showHistory;
+        bool visible = shown && (top != "" || showHistory);
         if (label.gameObject.activeSelf != visible) label.gameObject.SetActive(visible);
         if (!visible) return;
 

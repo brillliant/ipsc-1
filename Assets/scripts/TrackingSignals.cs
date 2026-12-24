@@ -12,7 +12,10 @@ public class TrackingSignals : MonoBehaviour {
     [SerializeField] private HandednessService handedness;
 
     [Header("Рука уходит от контроллера (нужно, чтобы шлем видел руку)")]
-    [SerializeField] private float driftDistance = 0.015f;  // м
+    [SerializeField] private float driftDistance = 0.05f;   // м
+    [SerializeField] private float driftSpeedSeconds = 0.05f;   // рука и контроллер обновляются не одновременно: порог растёт на скорость × это время
+    [SerializeField] private float speedHoldSeconds = 0.3f;     // сколько после быстрого движения порог ещё повышен
+    [SerializeField] private float maxHandDistance = 0.25f;     // м, дальше — рука не держит контроллер, сравнивать не с чем
     [SerializeField] private float handFastSeconds = 0.1f;  // сглаживание дрожи руки
     [SerializeField] private float handSlowSeconds = 5f;    // за это время привыкает к новому хвату
 
@@ -45,6 +48,7 @@ public class TrackingSignals : MonoBehaviour {
     private Vector3 handSlow;
     private bool hasHand;
     private float handDeviation;
+    private float recentSpeed;
 
     private Vector3 freezePosition;
     private Quaternion freezeRotation;
@@ -114,15 +118,16 @@ public class TrackingSignals : MonoBehaviour {
     /// рука в системе координат контроллера при жёстком хвате неподвижна; быстрое среднее отошло от медленного — контроллер уплыл
     /// </summary>
     private void measureDrift() {
+        recentSpeed = Mathf.Max(velocity.magnitude, recentSpeed * Mathf.Exp(-Time.unscaledDeltaTime / speedHoldSeconds));
         OVRInput.Controller hand = handOf(handedness.PistolController);
-        if (!OVRInput.GetControllerPositionTracked(hand)) {
+        Vector3 offset = Quaternion.Inverse(rotation) * (OVRInput.GetLocalControllerPosition(hand) - position);
+        if (!OVRInput.GetControllerPositionTracked(hand) || offset.magnitude > maxHandDistance) {
             hasHand = false;
             Drifting = false;
             handDeviation = 0f;
             return;
         }
 
-        Vector3 offset = Quaternion.Inverse(rotation) * (OVRInput.GetLocalControllerPosition(hand) - position);
         if (!hasHand) {
             handFast = offset;
             handSlow = offset;
@@ -131,7 +136,7 @@ public class TrackingSignals : MonoBehaviour {
         handFast = Vector3.Lerp(handFast, offset, 1f - Mathf.Exp(-Time.unscaledDeltaTime / handFastSeconds));
         handSlow = Vector3.Lerp(handSlow, offset, 1f - Mathf.Exp(-Time.unscaledDeltaTime / handSlowSeconds));
         handDeviation = (handFast - handSlow).magnitude;
-        Drifting = handDeviation > driftDistance;
+        Drifting = handDeviation > driftDistance + recentSpeed * driftSpeedSeconds;
     }
 
     private static OVRInput.Controller handOf(OVRInput.Controller controller) {
