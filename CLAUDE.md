@@ -28,7 +28,7 @@ Unity 6000.3.6f1, URP 17.3, Android (Quest), Meta XR SDK 201 (MRUK, Interaction 
 ## Где что лежит
 - Игра: `D:\unity\ipsc-1` (здесь).
 - 3D, рабочие файлы: `D:\DOKI\Cloud\MR oculus quest unity app`.
-- 3D, файлы для печати: `D:\DOKI\AR projects\3d model FINAL tuned\new pistol_my_AI model`.
+- 3D, файлы для печати: `D:\DOKI\AR projects\3d model FINAL tuned\new pistol_my_AI model`. Внутри с 26.12.2026 три папки: `1.0_базовая\v1.x`, `2.0_реверс\v2.x_grip`, `3.0_базовая с отдельным сбросом\v3.x`. В корень версии не класть.
 
 ## Структура
 - `Assets/scripts/` — геймплей: `PistolScript`, `SlideScript`, `MagazineScript`, `HandScript`, `BulletScript` (пробоина + Destroy), `TargetScript` (реакция мишени: звук, падение поппера, reset), `Main` (ввод с контроллеров, старт/стоп), `HandednessService` (поза пистолета, левша). `FloorScript` (пол, калибровка) лежит в `Assets/`.

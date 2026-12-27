@@ -45,7 +45,7 @@ public class PistolScript : MonoBehaviour {
     private Transform magazineRootTransform;
 
     [SerializeField, Range(0f, 1f)] private float triggerBreakPoint = 0.84f;  // срыв, доля сырого хода курка
-    [SerializeField, Range(0f, 1f)] private float triggerResetPoint = 0.15f;  // сброс; рабочее значение — в инспекторе Glock17. Датчик отпущенного курка не всегда доходит до 0
+    [SerializeField, Range(0f, 1f)] private float triggerResetPoint = 0f;     // сброс только при полностью отпущенном курке; рабочее значение — в инспекторе Glock17
     private const float partialReleaseTravel = 0.5f;                          // отпущен ниже этого, но не до сброса — неполный сброс
     private const float touchedTriggerTravel = 0.05f;                         // ход, с которого курок считается тронутым
     private float triggerPeak;                                                // максимум хода за нажатие, для подбора порогов по логам

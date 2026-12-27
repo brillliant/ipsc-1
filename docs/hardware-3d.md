@@ -8,7 +8,7 @@ Glock 17, внутри рукояти — правый Touch Plus. Печатн�
 ## Где что лежит
 | Что | Путь |
 |---|---|
-| Файлы для печати, папка на версию | `D:\DOKI\AR projects\3d model FINAL tuned\new pistol_my_AI model\v22\` |
+| Файлы для печати, папка на версию | `D:\DOKI\AR projects\3d model FINAL tuned\new pistol_my_AI model\`. Внутри с 26.12.2026 три папки: `1.0_базовая\v1.x`, `2.0_реверс\v2.x_grip`, `3.0_базовая с отдельным сбросом\v3.x`. В корень версии не класть. |
 | Рабочие файлы и скрипты | `D:\DOKI\Cloud\MR oculus quest unity app\_v7_work\out22\` (`out10`…`out22`) |
 | Схемы и картинки | `D:\DOKI\Cloud\MR oculus quest unity app\Claude outputs\` |
 | Документ Fusion | `newp9tka`, версии стоят рядом по оси X, v22 на 192,18 см |
