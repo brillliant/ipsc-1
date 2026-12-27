@@ -9,7 +9,7 @@ public class PistolGripService : MonoBehaviour {
 
     [Header("Reverse grip 2.0: поза Glock17 относительно RightControllerAnchor")]
     // контроллер в макете сдвинули — пересчитать: _v7_work/unity_pose_reverse_grip/refit_reverse_grip.py
-    [SerializeField] private ReverseGripShell reverseGripShell = ReverseGripShell.V5;
+    [SerializeField] private ReverseGripShell reverseGripShell = ReverseGripShell.V6;
     [SerializeField] private GripPose reverseGripV5 = new GripPose(
         new Vector3(-0.011509f, -0.022620f, 0.046788f), new Vector3(-48.257f, -10.324f, -1.677f));
     [SerializeField] private GripPose reverseGripV6 = new GripPose(

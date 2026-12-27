@@ -27,6 +27,7 @@ public class HandScript : MonoBehaviour {
     }
 
     void Update() {
+        if (mainScript.menuController.menu.activeSelf) return;   // в меню левый курок занят лучом
         if (Keyboard.current.xKey.wasPressedThisFrame || OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, OVRInput.Controller.LTouch)) {
             getReturnMag();
         }

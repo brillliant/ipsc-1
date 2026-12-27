@@ -45,6 +45,10 @@ public class MenuController : MonoBehaviour {
         );
 
         rayRight = rayRightTransform.gameObject;
+        rayLeft = camera.transform.Find(
+            "[BuildingBlock] Interaction/[BuildingBlock] Controller Interactions/" +
+            "LeftController/ControllerInteractors/ControllerRayInteractor"
+        ).gameObject;
         competitionModeService = GetComponent<CompetitionModeService>();
         bodyLockedFollow = menu.GetComponent<BodyLockedFollow>();
         floorScript = GetComponent<FloorScript>();
@@ -96,16 +100,19 @@ public class MenuController : MonoBehaviour {
     }
     
     private void setRayStatus(bool status) {
-        if (status)
-            StartCoroutine(enableRay());
-        else
+        if (status) {
+            StartCoroutine(enableRay(rayRight));
+            StartCoroutine(enableRay(rayLeft));
+        } else {
             rayRight.SetActive(false);
+            rayLeft.SetActive(false);
+        }
     }
 
-    private System.Collections.IEnumerator enableRay() {
-        rayRight.SetActive(true);
+    private System.Collections.IEnumerator enableRay(GameObject ray) {
+        ray.SetActive(true);
         yield return null;
-        foreach (Transform child in rayRight.transform)
+        foreach (Transform child in ray.transform)
             child.gameObject.SetActive(true);
     }
 

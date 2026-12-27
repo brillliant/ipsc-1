@@ -102,6 +102,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark03.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\DropdownSample.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexColorCycler.cs" />
+    <Compile Include="Assets\scripts\TrackingLossLabel.cs" />
     <Compile Include="Assets\scripts\GripPose.cs" />
     <Compile Include="Assets\scripts\MagazineScript.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_PhoneNumberValidator.cs" />
@@ -156,6 +157,7 @@
     <None Include="Assets\TextMesh Pro\Shaders\TMPro_Surface.cginc" />
     <None Include="Assets\MyShaders\LitShader\LitDepthNormalsPass.hlsl" />
     <None Include="Assets\MyShaders\MyEnvironmentDepth\OcclusionLit.shader" />
+    <None Include="Assets\MyShaders\RedDotShader\RedDotGlass.shader" />
     <None Include="Assets\MyShaders\LitShader\DepthNormalsPass.hlsl" />
     <None Include="Assets\TextMesh Pro\Resources\LineBreaking Following Characters.txt" />
     <None Include="Assets\Resources\PresetStages\Classifiers\Calm Before the Storm.json" />

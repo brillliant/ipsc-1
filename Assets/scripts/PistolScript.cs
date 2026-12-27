@@ -45,11 +45,13 @@ public class PistolScript : MonoBehaviour {
     private Transform magazineRootTransform;
 
     [SerializeField, Range(0f, 1f)] private float triggerBreakPoint = 0.84f;  // срыв, доля сырого хода курка
-    [SerializeField, Range(0f, 1f)] private float triggerResetPoint = 0f;     // сброс: курок отпущен полностью
+    [SerializeField, Range(0f, 1f)] private float triggerResetPoint = 0f;     // сброс только при полностью отпущенном курке; рабочее значение — в инспекторе Glock17
     private const float partialReleaseTravel = 0.5f;                          // отпущен ниже этого, но не до сброса — неполный сброс
     private const float touchedTriggerTravel = 0.05f;                         // ход, с которого курок считается тронутым
     private float triggerPeak;                                                // максимум хода за нажатие, для подбора порогов по логам
     private float triggerMinWhilePressed = 1f;                                // минимум хода после срыва: видно, доходит ли курок макета до 0
+    private float triggerBreakTime;                                           // когда были срыв и сброс: по логам видно ложный сброс при удержанном курке
+    private float triggerResetTime;
     private bool strikerDead = false;                                         // ударник спущен вхолостую, нужен отвод затвора
 
     public bool hammerDown = false;
@@ -255,7 +257,8 @@ public class PistolScript : MonoBehaviour {
         logIncompletePull(trigger);
 
         if (trigger >= triggerBreakPoint || Keyboard.current.spaceKey.wasPressedThisFrame) {
-            Debug.Log($"[Trigger] срыв на {trigger:F2}");
+            triggerBreakTime = Time.time;
+            Debug.Log($"[Trigger] срыв на {trigger:F2}, после сброса {Time.time - triggerResetTime:F3} с, {slideScript.describePosition()}");
             pullTrigger();
         }
     }
@@ -275,7 +278,8 @@ public class PistolScript : MonoBehaviour {
         if (trigger <= triggerResetPoint && !Keyboard.current.spaceKey.isPressed) {
             triggerPressed = false;
             triggerMinWhilePressed = 1f;
-            Debug.Log($"[Trigger] сброс на {trigger:F2}");
+            triggerResetTime = Time.time;
+            Debug.Log($"[Trigger] сброс на {trigger:F2}, после срыва {Time.time - triggerBreakTime:F3} с, контроллер подключён={OVRInput.IsControllerConnected(OVRInput.Controller.RTouch)}");
             return;
         }
 
@@ -305,7 +309,7 @@ public class PistolScript : MonoBehaviour {
         triggerPeak = 0f;
         logTriggerBlockIfNeeded();
 
-        if (!slideScript.isInBattery()) return;   // затвор не закрыт или ещё движется — курок не срабатывает, без звука
+        if (!slideScript.isInBattery()) return;   // затвор ходит или не дослал патрон — курок не срабатывает, без звука
         if (strikerDead) return;                  // после пустого щелчка курок мёртвый до передёргивания
 
         if (roundInChamberFlag && !inShooting) {

@@ -37,6 +37,7 @@ public class HandednessService : MonoBehaviour {
     }
 
     public bool IsLeftHanded => isLeftHandedPlayer;
+    public OVRInput.Controller PistolController => isLeftHandedPlayer ? OVRInput.Controller.LTouch : OVRInput.Controller.RTouch;
 
     // перезапустить калибровку эталона (вызывается при открытии меню)
     public void Recalibrate() {
